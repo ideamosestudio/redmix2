@@ -19,25 +19,8 @@ if(!reduced.matches&&'IntersectionObserver' in window){
  const io=new IntersectionObserver(items=>items.forEach(i=>{if(i.isIntersecting){i.target.classList.remove('await');io.unobserve(i.target)}}),{rootMargin:'0px 0px 40px'})
  for(const el of all('[data-fx]'))if(el.getBoundingClientRect().top>innerHeight){el.classList.add('await');io.observe(el)}
 }
-if($('.hero')){
- const hero=$('.hero'),slides=all('.slide')
- let index=0
- function show(step){
- index=(index+step+3)%3
- slides.forEach((s,i)=>{s.inert=i!==index;s.classList.toggle('active',i===index)})
- $('.num').textContent='0'+(index+1)
- $('.line').style.setProperty('--progress',(index+1)*100/3+'%')
- }
- $('.next').onclick=()=>show(1);$('.prev').onclick=()=>show(-1)
- let touch
- hero.ontouchstart=e=>touch=e.target.closest('.cam')||hero.classList.contains('inside')?null:e.touches[0]
- hero.ontouchend=e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-touch.clientY)*1.5)show(dx<0?1:-1)}
- hero.onpointermove=e=>{if(!reduced.matches&&e.pointerType==='mouse'){
- hero.style.setProperty('--px',(.5-e.clientX/innerWidth)*1.5+'%');hero.style.setProperty('--py',(.5-e.clientY/innerHeight)*1.4+'%')}}
- const cover=slides[0]
- if(document.createElement('canvas').getContext('webgl2')){
-  import('./truck.js?v=5').then(({init})=>init(cover,hero)).catch(()=>{cover.classList.remove('live');$('.cam').hidden=true})
- }
+if($('.drive')&&document.createElement('canvas').getContext('webgl2')){
+ import('./truck.js?v=6').then(({init})=>init()).catch(console.error)
 }
 const volume=$('#volume')
 if(volume){

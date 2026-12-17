@@ -1,119 +1,17 @@
 import * as T from './a/three.module.min.js'
-import {titles} from './titles.js?v=5'
-import {plant} from './plant.js?v=4'
-const F=1200, X=480,Y=480,H=124
-// Reconstruct the visible cab, chassis, mixer and running gear from the reference camera.
-function mixer(map){
- const model=new T.Group(),g=new T.BufferGeometry(),coords=[],indices=[],gloss=[]
- function point(u,v,d,k=0){
-  coords.push((u-X)*d/F,H+(Y-v)*d/F,-d)
-  gloss.push(k);return gloss.length-1
- }
- function face(outline,d,k=0){
-  const ids=outline.map(([u,v,z])=>point(u,v,z??(typeof d==='function'?d(u,v):d),k))
-  for(const [a,b,c] of T.ShapeUtils.triangulateShape(outline.map(([x,y])=>new T.Vector2(x,y)),[]))indices.push(ids[a],ids[b],ids[c])
- }
- function grid(n,m,fn,k=0){
-  const o=gloss.length
-  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
-   const p=point(...fn(i/n,j/m),k)
-   if(j&&i)indices.push(p-n-2,p-1,p,p-n-2,p,p-n-1)
-  }
- }
- function oval(x,y,w,h,d,bulge,k=0,slope=0){
-  grid(56,12,(u,v)=>{const a=u*2*Math.PI,b=v*Math.PI/2,r=Math.sin(b)
-   return [x+w*r*Math.cos(a),y+h*r*Math.sin(a),d-bulge*Math.cos(b)+slope*r*Math.cos(a)]},k)
- }
- const side=x=>1000+(x-360)*.83,front=x=>990+(360-x)*.47
- // Underframe, mudguards, steel steps, ladders.
- face([[45,420],[170,321],[528,344],[893,356],[923,472],[928,555],[887,556],[803,562],[519,555],[350,564],[96,548],[49,531]],x=>x<360?front(x)+75:side(x)+121)
- face([[377,363],[508,336],[613,379],[756,397],[903,406],[919,476],[902,514],[684,523],[596,530],[417,490]],x=>side(x)+32)
- face([[570,389],[666,398],[675,426],[690,435],[688,520],[599,530]],x=>side(x)-7,.18)
- face([[687,443],[746,446],[745,473],[687,470]],side)
- face([[369,402],[465,415],[451,532],[358,533]],x=>side(x)-35,.18)
- face([[792,357],[913,371],[920,551],[903,552],[897,474],[858,449],[838,471],[829,485],[782,428],[744,442],[637,410]],x=>side(x)+10)
- face([[916,517],[968,518],[968,533],[913,535]],1550)
- for(const [x,y,d] of [[154,542,1215],[582,523,1375],[761,529,1450],[864,524,1550]])oval(x,y,64,69,d,25)
- function wheel(x,y,r,w,d,skew){
-  // Tread swept between inner and outer rims, then rubber sidewall, rim and hub.
-  grid(72,4,(u,v)=>{const t=u*Math.PI*2;return [x+w*Math.cos(t)-(1-v)*skew,y+r*Math.sin(t)-(1-v)*3,d+70*(1-v)+w*1.27*Math.cos(t)]})
-  oval(x,y,w,r,d,9,.025,w*1.27)
-  oval(x+2,y,w*.63,r*.606,d-8,8,.13,w*.79)
-  oval(x+5,y,w*.31,r*.309,d-16,8,.12,w*.39)
- }
- wheel(882,524,74,32,1460,21);wheel(793,523,81,40,1368,27);wheel(506,520,102,66,1040,36)
- // Drum along a tilted axis with stepped rings, hopper and chute.
- face([[742,154],[874,125],[893,135],[899,318],[836,387],[777,387]],1540)
- const profile=[[478,220,80,1390,20],[552,239,126,1360,100],[609,238,138,1330,149],[667,235,141,1340,165],[720,239,143,1360,166],[767,243,139,1390,159],[811,243,127,1430,140],[848,234,108,1470,110],[877,231,86,1500,82],[903,225,54,1560,52]]
- for(let i=1;i<profile.length;i++){
-  grid(4,40,(u,v)=>{
-   const [x,y,r,d,dr]=profile[i].map((a,k)=>a*u+(1-u)*profile[i-1][k]),b=(v-.5)*Math.PI
-   return [x,y+r*Math.sin(b),d-dr*Math.cos(b)]
-  },.32)
- }
- face([[824,384],[870,307],[881,306],[849,391]],1470)
- for(const x of [903,923,944])face([[x,156],[x+4,155],[x+23,493],[x+19,493]],x+547,.18)
- for(let j=0;j<11;j++){const y=173+31*j,x=901+j*1.9;face([[x,y],[x+41,y-3],[x+41,y+1],[x,y+5]],1490,.1)}
- face([[895,251],[971,253],[978,269],[903,277]],1520)
- for(const x of [934,969])face([[x,174],[x+3,174],[x+8,257],[x+5,257]],1510)
- face([[935,174],[972,171],[972,174],[935,178]],1510)
- face([[889,157],[914,149],[934,148],[949,154],[949,158],[933,152],[909,154],[889,164]],1510)
- face([[471,130],[539,168],[535,366],[572,418],[447,341]],1250)
- oval(513,135,65,65,1190,69,.24)
- face([[481,77],[540,70],[557,79],[549,188],[534,204],[484,209]],1195)
- face([[459,334],[528,343],[556,383],[562,422],[514,404],[469,431]],1085)
- face([[542,277],[557,268],[582,273],[593,338],[575,353],[550,346]],1140,.12)
- face([[576,367],[664,382],[797,390],[897,402],[898,417],[615,395],[589,393]],x=>side(x)+5,.24)
- // Three intersecting faces of the cabin and sloped windshield.
- face([[330,64],[358,64],[460,86],[480,101],[489,133],[506,341],[511,369],[463,381],[423,395],[362,390],[325,342]],(x,y)=>side(x)+Math.max(0,155-y)*.35,.25)
- face([[358,97],[368,89],[435,96],[450,104],[461,135],[467,213],[460,225],[358,238]],x=>side(x)-5,.9)
- face([[361,236],[470,224],[483,231],[490,329],[438,366],[369,377]],x=>side(x)-5,.25)
- face([[54,148],[77,101],[110,91],[319,56],[353,60],[359,88],[356,239],[366,374],[290,394],[42,399],[38,349]],(x,y)=>front(x)+Math.max(0,277-y)*.24,.26)
- face([[57,252],[73,169],[92,132],[336,91],[350,101],[345,215],[338,222],[60,258]],(x,y)=>front(x)+(277-y)*.24-4,.97)
- face([[62,135],[74,102],[94,93],[272,57],[314,51],[341,53],[357,59],[357,97],[323,89],[83,131]],x=>front(x)+32,.1)
- face([[185,72],[208,10],[210,10],[188,73]],1160)
- face([[34,396],[37,351],[49,336],[48,279],[354,241],[366,377],[350,399]],x=>front(x)-4,.18)
- face([[64,324],[312,297],[313,327],[284,383],[69,399]],x=>front(x)-10,.05)
- face([[29,427],[42,416],[349,393],[380,406],[389,511],[322,514],[321,536],[53,550],[39,532]],x=>front(x)-55,.12)
- face([[388,415],[460,421],[451,440],[388,432]],x=>side(x)-48,.12)
- face([[422,407],[432,373],[457,343],[472,334],[498,334],[531,349],[535,369],[508,368],[475,385],[450,433],[422,432]],x=>side(x)-59,.1)
- for(const x of [49,411]){
-  const d=x<90?1180:922
-  face([[x-7,90+(x<90?58:0)],[x+5,89+(x<90?58:0)],[x+14,216],[x+11,229],[x+5,222]],d)
- }
- face([[367,81],[408,73],[418,76],[423,103],[417,102],[412,81],[368,87]],940)
- for(const y of [99,158])face([[402,y],[441,y-2],[451,y+7],[453,y+52],[447,y+57],[408,y+56],[404,y+49]],917,.29)
- face([[39,193],[51,148],[68,142],[80,143],[70,187],[53,195]],1190)
- g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setAttribute('shine',new T.Float32BufferAttribute(gloss,1));g.setIndex(indices);g.computeVertexNormals()
- const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{photo:{value:map},angle:{value:0}},
- vertexShader:`attribute float shine;varying vec3 local;varying float spec;
- void main(){spec=shine;local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D photo;uniform float angle;varying vec3 local;varying float spec;
- void main(){
- vec2 pixel=vec2(1112.,625.)+vec2(local.x,124.-local.y)*1200./(-local.z);
- vec3 base=texture2D(photo,vec2(pixel.x/1672.,1.-pixel.y/941.)).rgb;
- float streak=exp(-pow(abs((pixel.x-.32*pixel.y-793.-angle*260.)/80.),2.));
- vec3 tone=vec3(1.,.79,.58)*streak*spec*spec*.16;
- gl_FragColor=vec4(base*(1.+angle*spec*.16)+tone,1.);
- #include <colorspace_fragment>
- }`})
- const body=new T.Mesh(g,material)
- model.add(body)
- return {model,material}
-}
-
+import {fleet,batch} from './fleet.js?v=6'
 function foundation(texture){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,4,-4,.1,120)
  camera.position.set(0,0,22)
  const group=new T.Group();scene.add(group)
- const fill=new T.HemisphereLight(0xf5f6ff,0x625b55,1.75)
+ const fill=new T.HemisphereLight(0xf5f6ff,0x847f78,2.3)
  scene.add(fill)
  for(const [x,y,z,color,power] of [[-4,7,1,0xffecd3,2.4],[1,2,-3,0xffd9c4,1.7],[3,1,4,0xd7e2ff,1]]){
  const key=new T.DirectionalLight(color,power);key.position.set(x,y,z);scene.add(key)
  }
  const concrete=new T.MeshStandardMaterial({map:texture,color:0xe0e3e8,bumpMap:texture,bumpScale:1.55,roughness:.8})
  const edge=concrete.clone();edge.color.set(0xb3b8bd)
- const slab=()=>{const m=new T.Mesh(new T.BoxGeometry(6,.76,4.8,48,8,36),[edge,edge,concrete,edge,edge,edge]);group.add(m);return m}
+ const slab=()=>{const m=new T.Mesh(new T.BoxGeometry(6,.76,4.8,48,9.28),[edge,edge,concrete,edge,edge,edge]);group.add(m);return m}
  const upper=slab(),lower=slab()
  const steel=new T.MeshStandardMaterial({color:0x6b6d6f,roughness:.4,metalness:.52})
  const cable=new T.CylinderGeometry(.054,.054,1,12)
@@ -142,133 +40,198 @@ function foundation(texture){
  for(let i=0;i<430;i++)seeds.push([Math.random()-.5,Math.random()-.5,Math.random()-.5,.024+Math.random()**3*.14])
  group.add(chips)
  return (renderer,p,aspect,mobile,t)=>{
- const spread=Math.sin(PI*smooth(.06,.88,p))**1.2,dy=.379+1.74*spread
+ const spread=smooth(.01,.39,p)*(1-smooth(.58,.88,p)),dy=.379+1.67*spread
  upper.position.y=dy;lower.position.y=-dy;bars[0].position.y=-(.06+.32*spread);bars[1].position.y=.06+.32*spread
- group.rotation.set(.27+.27*p,-.27-p*1.78+Math.sin(t*.45)*.1,.055*Math.sin(p*PI),'XYZ')
- const size=mobile?5.1:Math.max(4.95,8.85/aspect)
+ group.rotation.set(.34+.22*p+.09*spread,-.27-p*1.78+Math.sin(t*.45)*.1,.055*Math.sin(p*PI),'XYZ')
+ const size=mobile?5.1:Math.max(5.28,8.85/aspect)
  camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=-camera.left;camera.updateProjectionMatrix()
  group.position.set(mobile?0:size*aspect*.407,mobile?.04:0,0)
  seeds.forEach(([x,y,z,r],i)=>{
- o.position.set(x*(5.6+3.55*spread),y*(.72+4*spread),z*(4.5+2*spread))
- o.scale.setScalar(r*spread);o.rotation.set(x*7+t*.2,y*10+p*6,z*8+p*3);o.updateMatrix();chips.setMatrixAt(i,o.matrix)
+ o.position.set(x*(5.6+3.55*spread),y*(.72+3.8*spread),z*(4.5+2*spread))
+ o.scale.setScalar(r*spread*(.65+Math.abs(x)));o.rotation.set(x*7+t*.2,y*10+p*6,z*8+p*3);o.updateMatrix();chips.setMatrixAt(i,o.matrix)
  })
  chips.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)
  }
 }
 const PI=Math.PI,clamp=v=>Math.min(1,Math.max(0,v))
 const smooth=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k)}
-export async function init(cover,hero){
- const $=s=>document.querySelector(s),track=$('.journey'),panel=$('.cutaway'),control=$('#angle'),play=$('#play')
+function texture(w,h,paint){
+ const c=document.createElement('canvas');c.width=w;c.height=h
+ paint(c.getContext('2d'))
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map
+}
+const V=T.Vector3
+export async function init(){
+ const $=q=>document.querySelector(q),drive=$('.drive'),road=$('.road'),section=$('.sectionSlab'),deck=$('.deck'),panel=$('.cutaway'),play=$('#play')
  const loader=new T.TextureLoader()
- const [map,ground,concrete]=await Promise.all(['mixer','gravel','concrete'].map(file=>loader.loadAsync(new URL('a/'+file+'.webp',document.baseURI).href)))
- for(const tex of [map,ground,concrete])tex.colorSpace=T.SRGBColorSpace
- const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
- const canvas=renderer.domElement
- canvas.setAttribute('aria-hidden','true')
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(90,1,1,19000)
- const atmosphere=plant(scene,ground),slab=foundation(concrete),{model,material}=mixer(map)
- scene.add(model)
- const typography=await titles(scene)
- const c=document.createElement('canvas');c.width=c.height=128
- const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
- grad.addColorStop(0,'#000');grad.addColorStop(.57,'#000e');grad.addColorStop(1,'#0000')
- ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
- const shade=new T.CanvasTexture(c)
- function shadow(x,z,w,d,angle){
- const o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))
- o.rotation.set(-PI/2,angle,0,'YXZ');o.position.set(x,1,z);model.add(o)
+ const [ground,cement]=await Promise.all(['gravel','concrete'].map(n=>loader.loadAsync('a/'+n+'.webp')))
+ await document.fonts.load('bold 120px Archivo','Hormigón')
+ ground.colorSpace=cement.colorSpace=T.SRGBColorSpace
+ ground.wrapS=ground.wrapT=T.RepeatWrapping;ground.repeat.set(48,24);ground.anisotropy=4
+ const renderer=()=>new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
+ const view=renderer(),detail=renderer(),slab=foundation(cement)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,180)
+ scene.add(camera)
+ const studio=texture(1024,512,c=>{
+ c.fillStyle='#151721';c.fillRect(0,0,1024,512)
+ c.fillStyle='#606775';c.fillRect(0,90,1024,125)
+ for(const [x,y,w,h,color] of [[0,118,340,62,'white'],[410,126,150,66,'white'],[620,80,300,75,'white'],[30,230,270,12,'#ff1707'],[570,236,315,8,'#ff200a'],[370,180,12,100,'white'],[960,150,22,111,'white']]){
+ c.fillStyle=color;c.fillRect(x,y,w,h)
+ }})
+ studio.mapping=T.EquirectangularReflectionMapping;scene.environment=studio;scene.environmentIntensity=1.52
+ scene.fog=new T.FogExp2(0x100f14,.009)
+ scene.background=new T.Color(0x101116)
+ const {rig,drum,wheels}=fleet(scene)
+ function lamp(x,y,z,color,power){const o=new T.DirectionalLight(color,power);scene.add(o);o.position.set(x,y,z);return o}
+ lamp(-5,8,4,0xe4ecff,1.06);lamp(2,3,-5,0xff3623,4.5)
+ lamp(-4,3,-4,0xffffff,1.56)
+ const sun=lamp(-4,8,4,0xf7f8ff,1.45)
+ sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+ Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.1,far:26})
+ sun.shadow.normalBias=.021;sun.shadow.bias=-.00045
+ view.shadowMap.enabled=true;view.shadowMap.type=T.PCFShadowMap
+ rig.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}})
+ const light=new T.PointLight(0xff1b07,27,12);scene.add(light)
+ function plane(w,h,x,y,z,mat,parent=scene){
+ const o=new T.Mesh(new T.PlaneGeometry(w,h),mat);parent.add(o);o.position.set(x,y,z);return o}
+ const floor=plane(160,80,0,-.011,0,new T.MeshStandardMaterial({map:ground,color:0x15151a,roughness:.6,envMapIntensity:.044,bumpMap:ground,bumpScale:.96}))
+ floor.rotation.x=-PI/2;floor.receiveShadow=true
+ const soft=texture(256,256,c=>{const g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'white');g.addColorStop(.48,'#ffffffbb');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,256,256)})
+ function pool(x,z,w,h,color,opacity,parent=rig){
+ const o=plane(w,h,x,0,z,new T.MeshBasicMaterial({map:soft,transparent:true,depthWrite:false,color,opacity}),parent);o.rotation.x=-PI/2;return o}
+ pool(0,0,13,5,0,1);pool(0,0,11,3.9,0,1)
+ for(const w of wheels)pool(w.position.x,w.position.z,1.6,1.12,0,1)
+ for(const z of [-.97,.97]){
+ pool(-6.82,z,6,1.74,0xd1e0ff,.12)
+ const o=new T.Sprite(new T.SpriteMaterial({map:soft,opacity:.44,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xc4e4ff}))
+ rig.add(o);o.scale.set(1.8,.42,1);o.position.set(-4.456,.812,z)
  }
- shadow(95,-1260,1420,520,.61);shadow(-220,-1070,840,415,.6)
- for(const [x,z] of [[23,-1040],[356,-1368],[489,-1460],[-320,-1215]])shadow(x,z,220,230,.8)
- const flare=new T.CanvasTexture(c);ctx.clearRect(0,0,128,128)
- const glow=ctx.createRadialGradient(64,64,0,64,64,64);glow.addColorStop(0,'#ffffed');glow.addColorStop(.08,'#ffbb56bf');glow.addColorStop(.4,'#ff902336');glow.addColorStop(1,'#fd651100')
- ctx.fillStyle=glow;ctx.fillRect(0,0,128,128)
- const shadeC=c.cloneNode();const sc=shadeC.getContext('2d');sc.fillStyle=grad;sc.fillRect(0,0,128,128);shade.image=shadeC;shade.needsUpdate=true
- const lamps=[]
- for(const [x,y,d] of [[325,466,942],[51,472,1073]]){
- const light=new T.Sprite(new T.SpriteMaterial({map:flare,blending:T.AdditiveBlending,depthWrite:false,transparent:true}))
- light.position.set((x-X)*d/F,H+(Y-y)*d/F,-d+7);light.scale.setScalar(172);model.add(light);lamps.push(light)
+ const wall=texture(512,512,c=>{
+ const g=c.createLinearGradient(0,0,0,512)
+ for(const [a,col] of [[0,'#070709'],[.63,'#131419'],[.83,'#551916'],[.93,'#e32914'],[1,'#190a0b']])g.addColorStop(a,col)
+ c.fillStyle=g;c.fillRect(0,0,512,512)
+ })
+ const wallMat=new T.MeshBasicMaterial({map:wall,fog:false,side:T.DoubleSide})
+ // Distant skyline, service lights and bridge cables.
+ const skyline=texture(4096,512,c=>{
+ let seed=23;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<305;i++){
+ const x=rand()*4096,y=130+rand()*309,w=12+rand()*48
+ c.fillStyle=rand()>.56?'#291923':'#170f19';c.fillRect(x,y,w,512)
+ c.fillRect(x+w*.25,y-8,w*.46,10)
+ if(rand()>.64){c.fillRect(x+w*.5,y-33,1,37);c.fillStyle='#ff4133';c.fillRect(x+w*.5,y-35,3,3)}
+ for(let j=4;j<w-3;j+=6)for(let k=y+7;k<512;k+=11)if(rand()>.74){
+ c.fillStyle=rand()<.4?'#ffeccc92':'#ff9a6455';c.fillRect(x+j,k,3,3)
  }
- $('.explore').onclick=()=>scrollTo({top:scrollY+track.getBoundingClientRect().top+(track.offsetHeight-hero.offsetHeight)*.54,behavior:'smooth'})
- cover.prepend(canvas)
- let active=true,frame=0,time=0,last=0,ptr=0,tilt=0,pan=0,up=0,manual=false,inside=false,progress=0,target=0
- const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let elapsed=0,moving=!reduce.matches,mobile=false,width,height,flow=-1
- function size(){
- mobile=innerWidth<=740
- width=cover.clientWidth;height=cover.clientHeight*(mobile?.56:1)
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1750/width))
- renderer.setSize(width,height,false)
  }
- function sync(){
- const rect=track.getBoundingClientRect(),range=rect.height-hero.offsetHeight
- target=range>0?clamp(-rect.top/range):0
- active=rect.bottom>0&&rect.top<innerHeight&&!document.hidden&&cover.classList.contains('active')
- if(active)request()
+ })
+ const city=new T.Mesh(new T.CylinderGeometry(29,29,5,128,1,true),new T.MeshBasicMaterial({map:skyline,side:T.BackSide,transparent:true,opacity:.74,depthWrite:false}))
+ city.renderOrder=-8;city.position.y=2.48;scene.add(city)
+ const ring=new T.Mesh(new T.CylinderGeometry(32,32,26,96,1,true),wallMat);scene.add(ring);ring.position.y=13
+ const colors={},run=new T.Group();scene.add(run)
+ function line(x,y,z,w,h,d,color){
+ const o=new T.Mesh(new T.BoxGeometry(w,h,d),colors[color]??=new T.MeshBasicMaterial({color}));run.add(o);o.position.set(x,y,z);return o}
+ for(let i=-9;i<10;i++){
+ const x=i*6
+ line(x,.002,2.32,3.4,.004,.073,0x38373a)
+ line(x,.002,-2.36,3.4,.004,.073,0x454445)
+ line(x,4,-11,.33,18,.45,0x251c22).rotation.z=-.37
+ line(x-.2,4,-10.99,.04,18,.45,0x30252b).rotation.z=-.37
+ line(x,.56,-6.13,6,1.12,.29,0x100f13)
+ line(x,.12,-5.87,6,.24,.24,0x101015)
+ line(x,1.11,-6,6,.03,.2,0x75211a)
+ line(x,.57,-6.47,.092,1.14,.083,0x171216)
+ line(x,.96,-5.947,2.4,.027,.027,0xffeee2)
+ line(x,.68,-5.94,5.98,.067,.06,0xff2715)
+ line(x,.41,-5.94,5.98,.019,.06,0xff5731)
+ line(x,1.14,-6.48,5.97,.07,.07,0xfa3520)
+ line(x,.53,-5.92,.11,1.06,.1,0x141216)
  }
- function request(){if(!frame&&active)frame=requestAnimationFrame(draw)}
- function animateButton(){
- play.setAttribute('aria-label',moving?'Pausar movimiento':'Reproducir movimiento')
- play.innerHTML=moving?'<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 6L17 12L8 18Z"/></svg>'
+ // Lettering travels in camera space, beyond the chassis and in front of the gantry.
+ for(const group of [run,rig,...wheels,drum])batch(group)
+ const words=['Hormigón','Bombeo','Redmix'].map(word=>{
+ let width
+ const map=texture(3072,640,c=>{
+ c.font='bold 550px Archivo';c.letterSpacing='-31px'
+ const text=c.measureText(word).width;width=text+180
+ c.fillStyle='#f6f5ef';c.fillText(word,60,492)
+ c.fillStyle='#f0291b';c.beginPath();c.arc(text+129,446,49,0,2*PI);c.fill()
+ })
+ map.repeat.x=width/3072
+ const o=plane(1,1,0,0,-18.5,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}),camera);o.userData.r=width/640;o.renderOrder=-5;return o
+ })
+ road.prepend(view.domElement);$('.structure').append(detail.domElement)
+ let w,h,mobile,last=0,t=0,ptr=0,pan=0,py=0,up=0,raf=0,progress=0
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let playing=!reduced.matches;if(!playing)t=2.25
+ function resize(){
+ w=road.clientWidth;h=road.clientHeight;mobile=w<=740
+ for(const [r,el] of [[view,road],[detail,$('.structure')]]){
+ r.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2450000/(el.clientWidth*el.clientHeight))))
+ r.setSize(el.clientWidth,el.clientHeight,false)
  }
- function user(x,y){if(!moving||manual)return;ptr=x;tilt=y;inside=true;request()}
- hero.addEventListener('pointermove',e=>{if(!e.target.closest('.cam')&&e.pointerType==='mouse')user(2*e.clientX/innerWidth-1,(e.clientY-hero.getBoundingClientRect().top)/height-.5)})
- hero.addEventListener('pointerleave',()=>{inside=false;tilt=0})
- control.oninput=()=>{time=Math.max(time,3);ptr=+control.value/100;manual=true;moving=false;animateButton();request()}
- play.onclick=()=>{time=Math.max(time,3);moving=!moving;manual=false;inside=false;tilt=0;animateButton();request()}
- function draw(now){
- frame=0;if(!active)return
- const dt=Math.min(.05,(now-last)/1000);last=now
- if(moving){time+=dt;if(progress<.015)elapsed+=Math.min(.2,(now-(draw.previous||now))/1000)}
- draw.previous=now
- const mix=1-Math.exp(-dt*6.2)
- const wanted=manual?ptr:!moving?pan:inside?ptr*.89+.11*Math.sin(time*1.2):.72*Math.sin(time*.85-1.15)
- pan+=(wanted-pan)*mix;up+=(tilt-up)*mix
- progress+=(target-progress)*(reduce.matches?1:1-Math.exp(-dt*16))
- if(!manual)control.value=Math.round(pan*100)
- const p=progress,step=smooth(.02,.36,p),dark=smooth(.195,.255,p),detail=smooth(.36,.425,p)
- const inSlab=p>=.36
- const on=p>.36
- if(flow!==on){flow=on;hero.classList.toggle('inside',on);panel.inert=!on;cover.querySelector('.copy').inert=on}
- hero.style.setProperty('--copy',1-smooth(.035,.215,p))
- hero.style.setProperty('--detail',detail)
- hero.querySelector('.wipe').style.visibility=p>.241&&p<.479?'visible':'hidden';hero.style.setProperty('--wipe',((1-smooth(.241,.479,p))*256-128)+'%')
- hero.style.setProperty('--fade',1)
- hero.style.setProperty('--zoom',step)
- hero.style.setProperty('--controls',1-dark)
- $('.rail').inert=p>.215
- if(!inSlab){
- const travel=pan*116+step*145,dy=up*76+step*91
- const arrival=reduce.matches?0:Math.exp(-time*1.85)
- model.position.set(arrival*245,moving?.65*Math.sin(time*5):0,-arrival*290)
- const scale=mobile?Math.min(width/1015,height/880):Math.min(width/1645,height/1100)
- const z=step*214+(moving?Math.sin(time*.62)*26:0)
- const px=width*(mobile?.495:.679)-step*width*.177,py=height*(mobile?.716:.733)
- const fx=F*scale
- camera.position.set(travel,H+dy,-z)
- camera.setViewOffset(fx*2,fx*2,fx-px-scale*travel*.89,fx-py+scale*dy*.92,width,height)
- material.uniforms.angle.value=pan+step
- lamps.forEach(l=>l.material.opacity=.42+.26*Math.sin(time*1.7))
- typography(camera,width,height,mobile,moving?elapsed:Math.floor(elapsed/4.1)*4.1+1,p,pan,reduce.matches)
- atmosphere(time);renderer.render(scene,camera)
- }else{
- const q=clamp((p-.36)/.64)
- slab(renderer,q,width/height,mobile,time)
- const index=q<.23?0:q<.73?1:2
- if(panel.dataset.step!==String(index)){
- panel.dataset.step=index
- panel.querySelectorAll('.chapter').forEach((o,i)=>{o.classList.toggle('show',i===index);o.inert=i!==index})
+ camera.fov=mobile?61:32;camera.aspect=w/h;camera.updateProjectionMatrix();request()
  }
- panel.style.setProperty('--amount',q*100+'%')
+ function frame(now){
+ raf=0;if(document.hidden)return
+ const dt=Math.min(.25,(now-last)/1000);last=now
+ const box=drive.getBoundingClientRect(),rect=section.getBoundingClientRect()
+ const visible=box.bottom>0,below=rect.top<innerHeight&&rect.bottom>0
+ if(playing&&(visible||below))t+=dt
+ const k=1-Math.exp(-dt*5.2)
+ pan+=(ptr-pan)*k;up+=(py-up)*k
+ if(visible){
+ const travel=(1-smooth(-.5,2.1,t))**2
+ const phase=t*.53
+ const angle=.61+.39*Math.sin(phase+.46)+pan*.34
+ const pitch=.106+.06*Math.sin(phase-.62)+up*.078
+ const fit=mobile?Math.max(10.4/camera.aspect,10.6):Math.max(11.6/camera.aspect,9.28)
+ const distance=fit/(2*Math.tan(camera.fov*PI/360))*(1-.06*Math.cos(phase))
+ const target=new V(0,1.84,0)
+ camera.position.set(-distance*Math.sin(angle),1.84+distance*Math.sin(pitch),distance*Math.cos(angle))
+ camera.lookAt(target)
+ camera.setViewOffset(w,h,0,-h*(mobile?-.018:.057),w,h)
+ rig.position.x=travel*10-(reduced.matches?0:5*smooth(0,.86,-box.top/h))+(mobile?.12:.56)+(mobile?.11:.39)*Math.cos(phase)
+ const speed=4.2*t+10-rig.position.x
+ for(const wheel of wheels)wheel.rotation.z=speed/.585
+ drum.rotation.x=.37*t
+ run.position.x=speed%6;ground.offset.x=-speed/3.33333
+ light.position.set(4*Math.cos(t*1.36),3,-2.6)
+ const world=37*Math.tan(camera.fov*PI/360),clock=t/4.8,beat=Math.floor(clock),part=clock-beat
+ words.forEach((o,i)=>{
+ const index=(i-beat%3+3)%3
+ const change=smooth(.76,1,part)
+ const shift=index-change
+ o.visible=Math.abs(shift)<1
+ const width=Math.min(world*camera.aspect*(mobile?.94:.89),world*.43*o.userData.r)
+ o.scale.set(width,width/o.userData.r,1)
+ o.position.x=world*camera.aspect*(shift*.78-(mobile?.01:.028)*Math.sin(part*PI*2)-pan*.024)
+ o.position.y=world*((mobile?.12:.242)-.055*shift)
+ o.material.opacity=1-smooth(.16,.81,Math.abs(shift))
+ })
+ view.shadowMap.autoUpdate=false
+ view.shadowMap.needsUpdate=travel>0||!sun.shadow.map||sun.userData.last!==0
+ sun.userData.last=travel
+ view.render(scene,camera)
  }
- if(moving||Math.abs(target-progress)>.0001||Math.abs(pan-wanted)>.0001)request()
+ let settling=false
+ if(below){
+ const target=clamp(-rect.top/(rect.height-deck.offsetHeight))
+ progress+=(target-progress)*(reduced.matches?1:1-Math.exp(-dt*10))
+ settling=Math.abs(progress-target)>.0002
+ const idx=progress<.22?0:progress<.72?1:2
+ if(panel.dataset.step!=idx){panel.dataset.step=idx;panel.querySelectorAll('.chapter').forEach((el,i)=>{el.inert=i!==idx;el.classList.toggle('show',i===idx)})}
+ panel.style.setProperty('--amount',progress*100+'%')
+ slab(detail,progress,detail.domElement.clientWidth/detail.domElement.clientHeight,mobile,t)
  }
- size();animateButton();draw(performance.now())
- cover.classList.add('live');track.classList.add('ready');$('.cam').hidden=false
- if(location.hash==='#calculadora'||location.hash==='#servicios')$(location.hash).scrollIntoView({behavior:'instant'})
- sync()
- new MutationObserver(sync).observe(cover,{attributes:true,attributeFilter:['class']})
- new ResizeObserver(()=>{size();sync()}).observe(hero)
- addEventListener('scroll',sync,{passive:true});document.addEventListener('visibilitychange',sync)
- canvas.addEventListener('webglcontextlost',()=>{cover.classList.remove('live');track.classList.remove('ready');hero.classList.remove('inside');cover.querySelector('.copy').inert=false;active=false})
+ if((playing&&(visible||below))||settling)request()
+ }
+ function request(){if(!raf)raf=requestAnimationFrame(frame)}
+ function sync(){play.innerHTML=playing?'<svg viewBox="0 0 24 24"><path d="M9 6V18M15 6V18"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 6L18 12L8 18Z"/></svg>' ;play.setAttribute('aria-label',playing?'Pausar animación':'Reproducir animación');request()}
+ play.onclick=()=>{playing=!playing;if(!playing)t=Math.max(t,2.1);sync()}
+ drive.onpointermove=e=>{if(playing&&e.pointerType==='mouse'){ptr=e.clientX/w*2-1;py=e.clientY/h*2-1}}
+ drive.onpointerleave=()=>{ptr=py=0}
+ section.hidden=false;resize();cancelAnimationFrame(raf);frame(performance.now());drive.classList.add('running')
+ play.hidden=false;sync()
+ addEventListener('resize',resize);addEventListener('scroll',request,{passive:true});document.addEventListener('visibilitychange',request)
 }

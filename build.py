@@ -18,15 +18,15 @@ def nav():
  <nav id="nav"><a href="./">Inicio</a><a href="quienes-somos/">Nosotros</a><div class="drop"><button aria-expanded="false" aria-controls="service-list">Servicios {icon('chev')}</button><div id="service-list">{links}</div></div><a href="./#calculadora">Calculadora</a><a href="contacto/">Contacto</a></nav>
  <a class="whats" href="{wa()}">{icon('wa')} WhatsApp</a><button class="hamb" aria-label="Menú" aria-controls="nav" aria-expanded="false"><span></span><span></span></button></header>"""
 def hero():
- slides=[('mixer','Hormigón','elaborado','Producimos, transportamos y bombeamos hormigón para tu obra desde Longchamps, Buenos Aires.'),('camion-bomba','Acarreo','de bomba',services[1][3]),('bombeo-obra','Bombeo de','hormigón',services[2][3])]
- html=''
- for i,(img,a,b,desc) in enumerate(slides):
-  h='h1' if i==0 else 'h2'
-  html+=f"""<article class="slide {'active' if not i else ''}" {'inert' if i else ''}><img class="scene" src="a/{img}.webp" alt="" {'fetchpriority="high"' if not i else 'loading="lazy"'}><div class="copy">{tag('Hormigón elaborado' if not i else 'Servicios de obra')}<{h}>{a}<br>{b}<em>.</em></{h}><p>{desc}</p>
-  <div class="actions">{button('Solicitar presupuesto','contacto/' if i==0 else 'contacto/?servicio='+str(i))}<a class="second" href="{'#servicios' if not i else serviceurl(i)}">{'Ver servicios' if not i else 'Ver servicio'}{icon('down' if not i else 'up')}</a></div></div></article>"""
- return f"""<div class="journey"><section class="hero" aria-label="Servicios destacados">{html}<div class="rail"><div class="controls"><button class="ring prev" aria-label="Anterior">{icon('arr')}</button><button class="ring next" aria-label="Siguiente">{icon('arr')}</button><span class="num" aria-live="polite">01</span><span class="line"></span>03</div><button class="explore">Explorá la obra {icon('down')}</button><div class="cam" hidden><label for="angle">{icon('cube')} Vista 3D</label><input type="range" aria-label="Ángulo de la cámara" min="-100" max="100" value="0" id="angle"><button id="play" aria-label="Pausar movimiento"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div></div>
- <div class="wipe" aria-hidden="true"><strong>REDMIX</strong></div><div class="cutaway" inert>
- <div class="chapter">{tag("01 / En obra")}<h2>Dentro de <br>la losa<em>.</em></h2><p>Seguí bajando para ver cómo se combinan el acero y el hormigón.</p></div>
+ return f"""<section class="drive" aria-label="Redmix Hormigonera">
+ <h1>Hormigón elaborado en Longchamps</h1>
+ <div class="road" aria-hidden="true"></div>
+ <div class="caption"><div><strong>Hormigón elaborado</strong><span>Longchamps, Buenos Aires</span></div>
+ {button("Pedí presupuesto","contacto/")}
+ <a href="#losa" class="down">Dentro de la losa {icon('down')}</a>
+ <button id="play" hidden aria-label="Pausar animación">Ⅱ</button></div></section>
+ <div class="sectionSlab" id="losa" hidden><section class="inside deck"><div class="structure"></div><div class="cutaway">
+ <div class="chapter">{tag("01 / En obra")}<h2>Dentro de <br>la losa<em>.</em></h2><p>En una losa de hormigón armado, la mezcla envuelve una malla de acero. Bajá para ver el interior.</p></div>
  <div class="chapter">{tag("02 / La armadura")}<h2>Acero y <br>hormigón<em>.</em></h2><p>El acero resiste la tracción. El hormigón lo envuelve y trabaja principalmente a compresión.</p></div>
  <div class="chapter">{tag("03 / El volumen")}<h2>Medí <br>tu obra<em>.</em></h2><p>Con el largo, el ancho y el espesor podés estimar cuántos metros cúbicos necesitás.</p>{button('Calcular volumen','#calculadora','', 'calc')}</div>
  <div class="trackline"></div><a href="#servicios" class="skip">Ir a servicios {icon('down')}</a></div></section></div>"""
@@ -66,7 +66,7 @@ def footer(c):
 def page(url,title,desc,content):
  path=Path(url);path.mkdir(parents=True,exist_ok=True)
  base='../'*url.count('/') or './'
- doc=f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><base href="{base}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#131313"><title>{title} | Redmix Hormigonera</title><meta name="description" content="{escape(desc)}"><meta property="og:title" content="{title} | Redmix"><meta property="og:image" content="https://ideamosestudio.github.io/redmix2/a/mixer.webp"><link rel="icon" href="favicon.png"><link rel="preload" href="a/f1.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="site.css?v=5"><script defer src="site.js?v=5"></script></head><body>{nav()}<main>{content}</main>{footer(url=='contacto/')}</body></html>"""
+ doc=f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><base href="{base}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#131313"><title>{title} | Redmix Hormigonera</title><meta name="description" content="{escape(desc)}"><meta property="og:title" content="{title} | Redmix"><meta property="og:image" content="https://ideamosestudio.github.io/redmix2/a/mixer.webp"><link rel="icon" href="favicon.png"><link rel="preload" href="a/f1.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="site.css?v=6"><script defer src="site.js?v=6"></script></head><body>{nav()}<main>{content}</main>{footer(url=='contacto/')}</body></html>"""
  (path/'index.html').write_text(doc,encoding='utf8')
 page('','Hormigón elaborado en Longchamps','Producción de hormigón elaborado, acarreo de bomba y bombeo. Calculá el volumen y pedí presupuesto a Redmix.',hero()+cards()+about()+calc()+faq())
 page('quienes-somos/','Nosotros','La empresa y nuestra planta en Longchamps.',cover('Somos<br>Redmix','Una planta en Longchamps y un equipo para acompañarte desde el pedido hasta la descarga.','planta-redmix','Nosotros','contacto/','Contactanos')+about(True)+cards())
