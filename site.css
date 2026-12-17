@@ -121,3 +121,57 @@ h2{font-size:clamp(42px,10vw,58px)}.tag+h2{margin-top:16px}.cards,.about,.band{d
 .running .road:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#050509fa,transparent 23%,transparent 80%,#08090dbb),radial-gradient(ellipse 73% 75% at 50% 43%,transparent 55%,#08080b97)}
 #play svg{stroke:currentColor}
 @media(max-width:740px){.running .road:after{background:linear-gradient(#07080bd9,transparent 28%,transparent 54%,#06060bfa 82%)}}
+/* Portada fotográfica */
+body:has(.drive){--margin:4.6vw}
+@media(min-width:921px){
+body:has(.drive) header:not(.solid){height:clamp(64px,5.3vw,9.6svh);padding:0 4.1vw;background:transparent;border:0}
+body:has(.drive) header:not(.solid):before{content:"";position:absolute;inset:auto 2.5% 0;border-bottom:1px solid #fff8}
+body:has(.drive) header:not(.solid) .logo img{width:min(15.5vw,29svh)}
+body:has(.drive) header:not(.solid) nav{font-size:min(1.4vw,2.65svh);gap:3.9vw}
+body:has(.drive) header:not(.solid) nav>a:after{display:none}
+body:has(.drive) header:not(.solid) .whats{border-radius:.38vw;height:auto;min-height:0;padding:.58vw 1.2vw;font-size:min(1.16vw,2.3svh);border:1px solid #fffe}
+}
+.drive{isolation:isolate;background:#252729;--c:clamp(500px,100svh,200vw)}
+.drive h1,.drive.running h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.plantPhoto{position:absolute;inset:-2%;background:url(a/amanecer.webp) center/100% 100%;will-change:transform}
+.plantPhoto:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 43% 42% at 21% 75%,#0e0e11af,transparent),linear-gradient(90deg,#12121545,transparent 56%),linear-gradient(0deg,#08070a33,transparent 20%)}
+.typeStage{position:absolute;top:max(15.45%,84px);left:5.9%;width:88.2%;height:33.5%;color:#fdf5e9;white-space:nowrap}
+.typeStage span{position:absolute;top:0;left:0;display:block;font:400 19vw/1 Anton,sans-serif;transform-origin:0 0;letter-spacing:-.017em;will-change:transform,opacity}
+.typeStage span+span{opacity:0}
+.vehicle{width:min(62.92vw,119svh);position:absolute;bottom:0;right:0;transform-origin:50% 91%;will-change:transform}
+.vehicle svg{display:block;width:100%;height:auto;stroke:none;fill:black;overflow:visible}
+.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lead{position:absolute;left:var(--margin);top:61%;text-shadow:0 1px 6px #0005}
+.town,.discover{display:flex;align-items:center;gap:1vw;text-transform:uppercase;font-size:clamp(11px,.96vw,1.75svh);letter-spacing:.25em;font-weight:700}
+.town:before{content:"";background:#d92419;width:2.9vw;height:.4vw}
+.lead p{font-size:min(1.975vw,3.56svh);line-height:1.17;letter-spacing:-.02em;margin:.43em 0 .82em}
+.estimate{display:inline-flex;align-items:center;gap:1.15vw;font-size:min(1.76vw,3.26svh);font-weight:700;letter-spacing:-.023em}
+.estimate i{display:grid;place-items:center;width:2.29em;height:2.29em;background:#dc2018;border-radius:100%;transition:transform .45s var(--ease)}
+.estimate svg{width:1.1em;height:1.1em}
+.estimate span{position:relative}
+.estimate span:after{content:'';position:absolute;inset:auto 0 0;height:1px;background:white;transform-origin:left;transition:transform .45s var(--ease)}
+.estimate:hover i{transform:scale(1.1) rotate(45deg)}.estimate:hover span:after{transform:scaleX(.25)}
+.discover{position:absolute;bottom:4.2%;left:4%;font-size:min(1.13vw,2.1svh);letter-spacing:.19em}
+.discover svg{width:2.2em;height:2.2em}.discover[hidden]{display:none}
+.drive #play{position:absolute;right:1%;bottom:1.6%;width:34px;height:34px;opacity:.7}
+@media(max-aspect-ratio:3/2) and (min-width:741px){
+.vehicle{bottom:7%;width:65%}.typeStage{height:31%}.lead{top:60%}.lead p{font-size:2.1vw}
+}
+@media(max-width:740px),(max-aspect-ratio:1/1){
+.plantPhoto{background-size:auto 100%;background-position:44% center}
+.plantPhoto:after{background:linear-gradient(#11151aa8,transparent 30%,#16131244 47%,#0b0c0eef 71%,#0b0c0e 100%)}
+.typeStage{left:4%;width:92%;top:max(14%,82px);height:min(18%,25vw)}
+.vehicle{width:min(101%,67svh);bottom:36%;right:50%;margin-right:min(0px,0px);translate:50% 0}
+.lead{left:6%;top:65%}.town{font-size:clamp(10px,1.48svh,14px);gap:12px;letter-spacing:.16em}.town:before{width:27px;height:4px}
+.lead p{font-size:min(5.35vw,2.8svh);margin:.55em 0 .94em}.estimate{font-size:min(5vw,2.6svh);gap:13px}
+.discover{font-size:11px;bottom:3.4%;left:5%;gap:9px}.drive #play{right:5%;bottom:3%}
+}
+.typeStage b{position:relative;font-weight:inherit}
+.typeStage b:before{content:'';position:absolute;width:43%;height:.081em;right:19%;bottom:80.5%;background:currentColor;transform:skewX(-37deg)}
+.vehicle svg{mask-image:linear-gradient(110deg,#000 0 80%,#000b 92%,transparent 100%)}
+@media(max-width:740px),(max-aspect-ratio:1/1){
+.typeStage{top:clamp(93px,21%,23%);height:clamp(94px,17%,33vw)}
+.vehicle{width:min(103%,62svh);bottom:37%}
+.plantPhoto{background-size:auto 66%;background-position:56% 0;background-repeat:no-repeat;background-color:#101012}
+.plantPhoto:after{background:linear-gradient(#11151aa8,transparent 25%,#16131244 46%,#0b0c0ec9 62%,#0b0c0e 66%)}
+}

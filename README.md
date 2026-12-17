@@ -10,4 +10,4 @@ El formulario prepara un borrador de WhatsApp o del cliente de correo. No hay se
 
 Las licencias de Three.js, Anton y Archivo se encuentran en a/. Los recursos de marca pertenecen a sus respectivos titulares.
 
-La portada usa un mixer modelado en fleet.js y un entorno vial generado en truck.js. Las ruedas y el tambor tienen ejes independientes. El corte de la losa es conceptual y se anima en su propia sección. Si no hay WebGL 2 se muestra una portada fija. Texturas CC0 gravelly_sand y concrete_wall_006 de Poly Haven.
+La portada usa capas fotográficas ilustrativas, máscaras SVG y animación de cámara, ruedas, partículas y tipografía en cover.js. La losa conceptual se anima en Three.js en truck.js y requiere WebGL 2. Textura CC0 concrete_wall_006 de Poly Haven.

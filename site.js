@@ -19,8 +19,11 @@ if(!reduced.matches&&'IntersectionObserver' in window){
  const io=new IntersectionObserver(items=>items.forEach(i=>{if(i.isIntersecting){i.target.classList.remove('await');io.unobserve(i.target)}}),{rootMargin:'0px 0px 40px'})
  for(const el of all('[data-fx]'))if(el.getBoundingClientRect().top>innerHeight){el.classList.add('await');io.observe(el)}
 }
-if($('.drive')&&document.createElement('canvas').getContext('webgl2')){
- import('./truck.js?v=6').then(({init})=>init()).catch(console.error)
+if($('.drive')){
+ import('./cover.js?v=7').then(({start})=>start())
+ if(document.createElement('canvas').getContext('webgl2')){
+ import('./truck.js?v=7').then(({init})=>init()).catch(console.error)
+ }else $('.discover').hidden=true
 }
 const volume=$('#volume')
 if(volume){
