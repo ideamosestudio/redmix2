@@ -1,4 +1,5 @@
 import * as T from './a/three.module.min.js'
+import {titles} from './titles.js?v=5'
 import {plant} from './plant.js?v=4'
 const F=1200, X=480,Y=480,H=124
 // Reconstruct the visible cab, chassis, mixer and running gear from the reference camera.
@@ -167,6 +168,7 @@ export async function init(cover,hero){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(90,1,1,19000)
  const atmosphere=plant(scene,ground),slab=foundation(concrete),{model,material}=mixer(map)
  scene.add(model)
+ const typography=await titles(scene)
  const c=document.createElement('canvas');c.width=c.height=128
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
  grad.addColorStop(0,'#000');grad.addColorStop(.57,'#000e');grad.addColorStop(1,'#0000')
@@ -191,7 +193,7 @@ export async function init(cover,hero){
  cover.prepend(canvas)
  let active=true,frame=0,time=0,last=0,ptr=0,tilt=0,pan=0,up=0,manual=false,inside=false,progress=0,target=0
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let moving=!reduce.matches,mobile=false,width,height,flow=-1
+ let elapsed=0,moving=!reduce.matches,mobile=false,width,height,flow=-1
  function size(){
  mobile=innerWidth<=740
  width=cover.clientWidth;height=cover.clientHeight*(mobile?.56:1)
@@ -217,7 +219,8 @@ export async function init(cover,hero){
  function draw(now){
  frame=0;if(!active)return
  const dt=Math.min(.05,(now-last)/1000);last=now
- if(moving)time+=dt
+ if(moving){time+=dt;if(progress<.015)elapsed+=Math.min(.2,(now-(draw.previous||now))/1000)}
+ draw.previous=now
  const mix=1-Math.exp(-dt*6.2)
  const wanted=manual?ptr:!moving?pan:inside?ptr*.89+.11*Math.sin(time*1.2):.72*Math.sin(time*.85-1.15)
  pan+=(wanted-pan)*mix;up+=(tilt-up)*mix
@@ -238,14 +241,15 @@ export async function init(cover,hero){
  const travel=pan*116+step*145,dy=up*76+step*91
  const arrival=reduce.matches?0:Math.exp(-time*1.85)
  model.position.set(arrival*245,moving?.65*Math.sin(time*5):0,-arrival*290)
- const scale=mobile?Math.min(width/1020,height/760):Math.min(width/1625,height/830)
+ const scale=mobile?Math.min(width/1015,height/880):Math.min(width/1645,height/1100)
  const z=step*214+(moving?Math.sin(time*.62)*26:0)
- const px=width*(mobile?.495:.679)-step*width*.177,py=height*(mobile?.564:.655)
+ const px=width*(mobile?.495:.679)-step*width*.177,py=height*(mobile?.716:.733)
  const fx=F*scale
  camera.position.set(travel,H+dy,-z)
  camera.setViewOffset(fx*2,fx*2,fx-px-scale*travel*.89,fx-py+scale*dy*.92,width,height)
  material.uniforms.angle.value=pan+step
  lamps.forEach(l=>l.material.opacity=.42+.26*Math.sin(time*1.7))
+ typography(camera,width,height,mobile,moving?elapsed:Math.floor(elapsed/4.1)*4.1+1,p,pan,reduce.matches)
  atmosphere(time);renderer.render(scene,camera)
  }else{
  const q=clamp((p-.36)/.64)

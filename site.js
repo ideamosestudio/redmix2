@@ -36,7 +36,7 @@ if($('.hero')){
  hero.style.setProperty('--px',(.5-e.clientX/innerWidth)*1.5+'%');hero.style.setProperty('--py',(.5-e.clientY/innerHeight)*1.4+'%')}}
  const cover=slides[0]
  if(document.createElement('canvas').getContext('webgl2')){
-  import('./truck.js?v=4').then(({init})=>init(cover,hero)).catch(()=>{cover.classList.remove('live');$('.cam').hidden=true})
+  import('./truck.js?v=5').then(({init})=>init(cover,hero)).catch(()=>{cover.classList.remove('live');$('.cam').hidden=true})
  }
 }
 const volume=$('#volume')
