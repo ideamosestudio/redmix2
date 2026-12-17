@@ -1,200 +1,270 @@
 import * as T from './a/three.module.min.js'
-import {RoundedBoxGeometry} from './a/rounded.js'
-export function init(stage){
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
- const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,110)
- const PI=Math.PI,half=PI/2
- const truck=new T.Group()
- scene.add(truck)
- const mat=(color,metalness=.15,roughness=.39)=>new T.MeshStandardMaterial({color,metalness,roughness})
- const white=mat(0xf1efeb),red=mat(0xe61912,.3,.27),chrome=mat(0xa6a8aa,.64,.31),iron=mat(0x34373d,.48),rubber=mat(0x141516,0,.8),trim=mat(0x202227),glass=mat(0x18212e,.64,.12),light=mat(0xffe8c2),amber=mat(0xff7011),dark=mat(0x08090b)
- light.emissive.set(0xffc584);amber.emissive.set(0xcd3000)
- const add=(p,m,g,x,y,z)=>{const mesh=new T.Mesh(g,m);p.add(mesh);mesh.position.set(x,y,z);return mesh}
- const box=(p,m,x,y,z,a,b,c,r=0)=>add(p,m,r?new RoundedBoxGeometry(a,b,c,2,r):new T.BoxGeometry(a,b,c),x,y,z)
- const cyl=(p,m,x,y,z,r,h,axis='z',n=36)=>{const o=add(p,m,new T.CylinderGeometry(r,r,h,n),x,y,z);o.rotation[axis==='z'?'x':'z']=axis==='y'?0:half;return o}
- const rod=(p,m,r,a,b)=>{const v=new T.Vector3(...a),w=new T.Vector3(...b),mid=v.clone().lerp(w,.5)
- const o=cyl(p,m,...mid.toArray(),r,v.distanceTo(w),'y',10);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),w.sub(v).normalize());return o}
- const ring=(p,m,x,y,z,r,t)=>add(p,m,new T.TorusGeometry(r,t,10,48),x,y,z)
- const B=(m,...args)=>box(truck,m,...args),C=(m,...args)=>cyl(truck,m,...args)
- // Paired chassis rails and three axles
- for(const s of [-1,1]){
- B(iron,0,.88,s*.54,8.32,.32,.18,.025);B(red,1.4,1.17,s*.59,5.55,.24,.18)
- B(iron,-.41,.72,.86*s,1.88,.75,.54,.08);B(chrome,-.51,.72,1.142*s,1.45,.67,.035)
- for(const x of [-1.05,.05])B(trim,x,.72,1.17*s,.07,.69,.035)
- for(let i=0;i<4;i++)B(iron,.57+i*.29,.7,1.03*s,.23,.54,.16,.03)
- B(white,1.01,1.05,s*1.16,1.25,.115,.08)
- for(let i=0;i<3;i++)B(red,.54+i*.45,1.05,s*1.205,.18,.114,.018)
- B(iron,2.89,1.29,s*.96,2.78,.105,.57,.045)
+import {plant} from './plant.js?v=4'
+const F=1200, X=480,Y=480,H=124
+// Reconstruct the visible cab, chassis, mixer and running gear from the reference camera.
+function mixer(map){
+ const model=new T.Group(),g=new T.BufferGeometry(),coords=[],indices=[],gloss=[]
+ function point(u,v,d,k=0){
+  coords.push((u-X)*d/F,H+(Y-v)*d/F,-d)
+  gloss.push(k);return gloss.length-1
  }
- for(const x of [-3.02,2.15,3.51]){
- C(trim,x,.59,0,.16,2.25)
- for(const s of [-1,1]){
- for(const z of (x<0?[1]:[.69,1.055])){
- let w=x<0?.43:.33
- C(rubber,x,.598,s*z,.57,w,'z',56)
- for(const f of [-1,1])ring(truck,rubber,x,.598,s*z+w*.36*f,.504,.086)
- for(let j=0;j<44;j++){
- const a=PI*j/22
- B(trim,x+Math.cos(a)*.574,.598+Math.sin(a)*.574,z*s,.036,.055,w*.85).rotation.z=a
+ function face(outline,d,k=0){
+  const ids=outline.map(([u,v,z])=>point(u,v,z??(typeof d==='function'?d(u,v):d),k))
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(outline.map(([x,y])=>new T.Vector2(x,y)),[]))indices.push(ids[a],ids[b],ids[c])
  }
+ function grid(n,m,fn,k=0){
+  const o=gloss.length
+  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   const p=point(...fn(i/n,j/m),k)
+   if(j&&i)indices.push(p-n-2,p-1,p,p-n-2,p,p-n-1)
+  }
  }
- const z=1.22*s
- ring(truck,rubber,x,.598,z,.46,.038)
- C(chrome,x,.598,z,.354,.056);ring(truck,chrome,x,.598,1.255*s,.335,.018)
- C(iron,x,.598,1.26*s,.22,.046);C(chrome,x,.598,1.293*s,.15,.087)
- for(let j=0;j<10;j++){
- let a=j*PI/5;C(dark,x+Math.sin(a)*.276,.598+Math.cos(a)*.276,1.252*s,.038,.012,'z',10)
- C(chrome,x+Math.sin(a)*.186,.598+Math.cos(a)*.186,1.295*s,.02,.04,'z',6)
+ function oval(x,y,w,h,d,bulge,k=0,slope=0){
+  grid(56,12,(u,v)=>{const a=u*2*Math.PI,b=v*Math.PI/2,r=Math.sin(b)
+   return [x+w*r*Math.cos(a),y+h*r*Math.sin(a),d-bulge*Math.cos(b)+slope*r*Math.cos(a)]},k)
  }
- }}
- // Cabin, grille, windshield and lights
- B(white,-3.21,1.735,0,2.26,1.03,2.44,.135)
- B(white,-3.12,2.704,0,2.065,1.27,2.42,.15)
- B(white,-3.11,3.315,0,2.12,.15,2.45,.075)
- B(glass,-4.172,2.724,0,.145,1.04,2.25,.07).rotation.z=-.098
- B(trim,-4.196,3.275,0,.244,.153,2.39,.056).rotation.z=-.13
- for(let j=-1;j<=1;j++)B(amber,-4.323,3.295,j*.82,.025,.04,.12)
- for(let z of [-.68,.28]){
- rod(truck,trim,.018,[-4.31,2.188,z+.22],[-4.296,2.358,z-.18])
- B(trim,-4.303,2.361,z,.035,.043,.78).rotation.x=.06
+ const side=x=>1000+(x-360)*.83,front=x=>990+(360-x)*.47
+ // Underframe, mudguards, steel steps, ladders.
+ face([[45,420],[170,321],[528,344],[893,356],[923,472],[928,555],[887,556],[803,562],[519,555],[350,564],[96,548],[49,531]],x=>x<360?front(x)+75:side(x)+121)
+ face([[377,363],[508,336],[613,379],[756,397],[903,406],[919,476],[902,514],[684,523],[596,530],[417,490]],x=>side(x)+32)
+ face([[570,389],[666,398],[675,426],[690,435],[688,520],[599,530]],x=>side(x)-7,.18)
+ face([[687,443],[746,446],[745,473],[687,470]],side)
+ face([[369,402],[465,415],[451,532],[358,533]],x=>side(x)-35,.18)
+ face([[792,357],[913,371],[920,551],[903,552],[897,474],[858,449],[838,471],[829,485],[782,428],[744,442],[637,410]],x=>side(x)+10)
+ face([[916,517],[968,518],[968,533],[913,535]],1550)
+ for(const [x,y,d] of [[154,542,1215],[582,523,1375],[761,529,1450],[864,524,1550]])oval(x,y,64,69,d,25)
+ function wheel(x,y,r,w,d,skew){
+  // Tread swept between inner and outer rims, then rubber sidewall, rim and hub.
+  grid(72,4,(u,v)=>{const t=u*Math.PI*2;return [x+w*Math.cos(t)-(1-v)*skew,y+r*Math.sin(t)-(1-v)*3,d+70*(1-v)+w*1.27*Math.cos(t)]})
+  oval(x,y,w,r,d,9,.025,w*1.27)
+  oval(x+2,y,w*.63,r*.606,d-8,8,.13,w*.79)
+  oval(x+5,y,w*.31,r*.309,d-16,8,.12,w*.39)
  }
- B(trim,-4.34,1.553,0,.15,.706,1.99,.073)
- for(let j=0;j<4;j++)B(iron,-4.427,1.302+j*.163,0,.052,.076,1.88-j*.048,.02)
- ring(truck,chrome,-4.477,1.59,0,.217,.024).rotation.y=half
- for(let i=0;i<3;i++)rod(truck,chrome,.021,[-4.49,1.59,0],[-4.49,1.59+.21*Math.cos(i*2*PI/3),.21*Math.sin(i*2*PI/3)])
- B(iron,-4.22,.87,0,.59,.572,2.5,.091);B(dark,-4.516,.884,0,.033,.29,1.23)
- for(const y of [.8,.9,1])B(iron,-4.542,y,0,.02,.03,1.21)
- B(trim,-4.255,.5,0,.38,.135,2.21,.02)
- function decal(p,x,y,z,w,h,s){
- let c=document.createElement('canvas');c.width=1024;c.height=256
- let g=c.getContext('2d');g.fillStyle='#de170e'
- for(let j=-2;j<=2;j++){let h=224-41*Math.abs(j);g.fillRect(108+j*43,128-h/2,38,h)}
- g.fillStyle='#101010';g.font='1000 172px Arial,sans-serif';g.fillText('REDMIX',251,193,765)
- let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
- let mark=add(p,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),new T.PlaneGeometry(w,h),x,y,z);if(s<0)mark.rotation.y=PI
- }
- for(const s of [-1,1]){
- B(trim,-3.25,2.702,1.211*s,1.48,1.027,.065,.032)
- B(glass,-3.27,2.708,1.25*s,1.363,.908,.033,.016)
- B(trim,-3.69,2.704,1.277*s,.046,.94,.045)
- B(iron,-2.53,1.968,1.226*s,.23,.075,.062,.025)
- decal(truck,-3.31,1.841,1.225*s,1.08,.288,s)
- for(const y of [2.29,3.19])rod(truck,trim,.032,[-3.93,y,1.2*s],[-4.08,y,1.54*s])
- rod(truck,trim,.034,[-4.08,2.29,1.54*s],[-4.08,3.19,1.54*s])
- B(trim,-4.08,2.848,1.522*s,.165,.486,.282,.063);B(trim,-4.08,2.458,1.522*s,.165,.217,.282,.05)
- B(dark,-4.504,.902,.957*s,.06,.363,.456,.028)
- B(light,-4.54,.89,.957*s,.035,.17,.36,.014);B(amber,-4.54,1.015,.957*s,.035,.042,.36)
- B(iron,-3.985,.843,1.115*s,.485,.72,.21)
- for(let y of [.515,.742,.983])B(chrome,-3.946,y,1.17*s,.434,.05,.254)
- for(let j=-3;j<=3;j++){
- const a=j*.354
- B(iron,-3.02+.739*Math.sin(a),.598+.739*Math.cos(a),s*1.03,.311,.105,.51,.025).rotation.z=-a
- }
- B(amber,-3.54,1.163,s*1.293,.147,.066,.027)
- B(trim,-2.3,.808,1.06*s,.074,.98,.445)
- B(iron,-1.45,1.88,.58*s,.19,1.25,.2)
- }
- // Tank and mixing drum on inclined bearings
- C(red,-1.536,2.82,0,.438,2.18)
- for(const s of [-1,1]){
- C(red,-1.536,2.82,s*1.116,.415,.108);ring(truck,chrome,-1.536,2.82,s*.74,.439,.024)
- C(iron,-1.555,1.83,s*.9,.15,.95,'y')
- }
- const bearing=new T.Group();truck.add(bearing);bearing.position.set(1.306,2.67,0);bearing.rotation.z=.155
- const drum=new T.Group();bearing.add(drum)
- const profile=[[-2.44,.287],[-2.25,.704],[-1.86,1.072],[-1.49,1.226],[-1.285,1.25],[.58,1.25],[.85,1.226],[1.39,1],[2.417,.523],[2.617,.50]]
+ wheel(882,524,74,32,1460,21);wheel(793,523,81,40,1368,27);wheel(506,520,102,66,1040,36)
+ // Drum along a tilted axis with stepped rings, hopper and chute.
+ face([[742,154],[874,125],[893,135],[899,318],[836,387],[777,387]],1540)
+ const profile=[[478,220,80,1390,20],[552,239,126,1360,100],[609,238,138,1330,149],[667,235,141,1340,165],[720,239,143,1360,166],[767,243,139,1390,159],[811,243,127,1430,140],[848,234,108,1470,110],[877,231,86,1500,82],[903,225,54,1560,52]]
  for(let i=1;i<profile.length;i++){
- const [a,r]=profile[i-1],[b,R]=profile[i]
- const wall=add(drum,i>=9||i<2?red:white,new T.CylinderGeometry(R,r,b-a,64,1,true),(b+a)/2,0,0)
- wall.rotation.z=-half
- if(i===3||i===7||i===9)ring(drum,i===7?chrome:red,b,0,0,R,.035).rotation.y=half
+  grid(4,40,(u,v)=>{
+   const [x,y,r,d,dr]=profile[i].map((a,k)=>a*u+(1-u)*profile[i-1][k]),b=(v-.5)*Math.PI
+   return [x,y+r*Math.sin(b),d-dr*Math.cos(b)]
+  },.32)
  }
- for(const s of [-1,1]){
- decal(drum,-.353,0,1.253*s,1.53,.405,s)
+ face([[824,384],[870,307],[881,306],[849,391]],1470)
+ for(const x of [903,923,944])face([[x,156],[x+4,155],[x+23,493],[x+19,493]],x+547,.18)
+ for(let j=0;j<11;j++){const y=173+31*j,x=901+j*1.9;face([[x,y],[x+41,y-3],[x+41,y+1],[x,y+5]],1490,.1)}
+ face([[895,251],[971,253],[978,269],[903,277]],1520)
+ for(const x of [934,969])face([[x,174],[x+3,174],[x+8,257],[x+5,257]],1510)
+ face([[935,174],[972,171],[972,174],[935,178]],1510)
+ face([[889,157],[914,149],[934,148],[949,154],[949,158],[933,152],[909,154],[889,164]],1510)
+ face([[471,130],[539,168],[535,366],[572,418],[447,341]],1250)
+ oval(513,135,65,65,1190,69,.24)
+ face([[481,77],[540,70],[557,79],[549,188],[534,204],[484,209]],1195)
+ face([[459,334],[528,343],[556,383],[562,422],[514,404],[469,431]],1085)
+ face([[542,277],[557,268],[582,273],[593,338],[575,353],[550,346]],1140,.12)
+ face([[576,367],[664,382],[797,390],[897,402],[898,417],[615,395],[589,393]],x=>side(x)+5,.24)
+ // Three intersecting faces of the cabin and sloped windshield.
+ face([[330,64],[358,64],[460,86],[480,101],[489,133],[506,341],[511,369],[463,381],[423,395],[362,390],[325,342]],(x,y)=>side(x)+Math.max(0,155-y)*.35,.25)
+ face([[358,97],[368,89],[435,96],[450,104],[461,135],[467,213],[460,225],[358,238]],x=>side(x)-5,.9)
+ face([[361,236],[470,224],[483,231],[490,329],[438,366],[369,377]],x=>side(x)-5,.25)
+ face([[54,148],[77,101],[110,91],[319,56],[353,60],[359,88],[356,239],[366,374],[290,394],[42,399],[38,349]],(x,y)=>front(x)+Math.max(0,277-y)*.24,.26)
+ face([[57,252],[73,169],[92,132],[336,91],[350,101],[345,215],[338,222],[60,258]],(x,y)=>front(x)+(277-y)*.24-4,.97)
+ face([[62,135],[74,102],[94,93],[272,57],[314,51],[341,53],[357,59],[357,97],[323,89],[83,131]],x=>front(x)+32,.1)
+ face([[185,72],[208,10],[210,10],[188,73]],1160)
+ face([[34,396],[37,351],[49,336],[48,279],[354,241],[366,377],[350,399]],x=>front(x)-4,.18)
+ face([[64,324],[312,297],[313,327],[284,383],[69,399]],x=>front(x)-10,.05)
+ face([[29,427],[42,416],[349,393],[380,406],[389,511],[322,514],[321,536],[53,550],[39,532]],x=>front(x)-55,.12)
+ face([[388,415],[460,421],[451,440],[388,432]],x=>side(x)-48,.12)
+ face([[422,407],[432,373],[457,343],[472,334],[498,334],[531,349],[535,369],[508,368],[475,385],[450,433],[422,432]],x=>side(x)-59,.1)
+ for(const x of [49,411]){
+  const d=x<90?1180:922
+  face([[x-7,90+(x<90?58:0)],[x+5,89+(x<90?58:0)],[x+14,216],[x+11,229],[x+5,222]],d)
+ }
+ face([[367,81],[408,73],[418,76],[423,103],[417,102],[412,81],[368,87]],940)
+ for(const y of [99,158])face([[402,y],[441,y-2],[451,y+7],[453,y+52],[447,y+57],[408,y+56],[404,y+49]],917,.29)
+ face([[39,193],[51,148],[68,142],[80,143],[70,187],[53,195]],1190)
+ g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setAttribute('shine',new T.Float32BufferAttribute(gloss,1));g.setIndex(indices);g.computeVertexNormals()
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{photo:{value:map},angle:{value:0}},
+ vertexShader:`attribute float shine;varying vec3 local;varying float spec;
+ void main(){spec=shine;local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D photo;uniform float angle;varying vec3 local;varying float spec;
+ void main(){
+ vec2 pixel=vec2(1112.,625.)+vec2(local.x,124.-local.y)*1200./(-local.z);
+ vec3 base=texture2D(photo,vec2(pixel.x/1672.,1.-pixel.y/941.)).rgb;
+ float streak=exp(-pow(abs((pixel.x-.32*pixel.y-793.-angle*260.)/80.),2.));
+ vec3 tone=vec3(1.,.79,.58)*streak*spec*spec*.16;
+ gl_FragColor=vec4(base*(1.+angle*spec*.16)+tone,1.);
+ #include <colorspace_fragment>
+ }`})
+ const body=new T.Mesh(g,material)
+ model.add(body)
+ return {model,material}
+}
+
+function foundation(texture){
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,4,-4,.1,120)
+ camera.position.set(0,0,22)
+ const group=new T.Group();scene.add(group)
+ const fill=new T.HemisphereLight(0xf5f6ff,0x625b55,1.75)
+ scene.add(fill)
+ for(const [x,y,z,color,power] of [[-4,7,1,0xffecd3,2.4],[1,2,-3,0xffd9c4,1.7],[3,1,4,0xd7e2ff,1]]){
+ const key=new T.DirectionalLight(color,power);key.position.set(x,y,z);scene.add(key)
+ }
+ const concrete=new T.MeshStandardMaterial({map:texture,color:0xe0e3e8,bumpMap:texture,bumpScale:1.55,roughness:.8})
+ const edge=concrete.clone();edge.color.set(0xb3b8bd)
+ const slab=()=>{const m=new T.Mesh(new T.BoxGeometry(6,.76,4.8,48,8,36),[edge,edge,concrete,edge,edge,edge]);group.add(m);return m}
+ const upper=slab(),lower=slab()
+ const steel=new T.MeshStandardMaterial({color:0x6b6d6f,roughness:.4,metalness:.52})
+ const cable=new T.CylinderGeometry(.054,.054,1,12)
+ const bars=[]
  for(let j=0;j<2;j++){
- let points=[],idx=[]
- for(let k=0;k<=72;k++){
- const a=k*PI/36,dx=.215*Math.sin(a)+j*.37
- for(const x of [.9,1.155]){
- const xx=x+dx,rad=(xx<.85?1.245:1.235-(xx-.85)*.421)
- points.push(xx,Math.cos(a)*rad,Math.sin(a)*rad)
+ const n=j?15:12
+ const rods=new T.InstancedMesh(cable,steel,n),piece=new T.Object3D()
+ const rings=new T.InstancedMesh(new T.TorusGeometry(.053,.013,4,10),steel,n*31)
+ for(let i=0;i<n;i++){
+ const offset=(i-(n-1)/2)*.385
+ piece.position.set(j?offset:0,0,j?0:offset)
+ piece.scale.y=j?4.55:5.75
+ piece.rotation.set(j?PI/2:0,0,j?0:PI/2)
+ piece.updateMatrix();rods.setMatrixAt(i,piece.matrix)
+ const rib=new T.Object3D()
+ for(let k=0;k<31;k++){
+ const d=(k-15)*(j?.144:.182)
+ rib.position.set(j?offset:d,0,j?d:offset)
+ rib.rotation.y=j?0:PI/2;rib.rotation.x=.22
+ rib.updateMatrix();rings.setMatrixAt(i*31+k,rib.matrix)
+ }}
+ const row=new T.Group();row.add(rods,rings);bars.push(row);group.add(row)
  }
- let n=k*2;if(n)idx.push(n-2,n-1,n,n,n-1,n+1)
+ const chips=new T.InstancedMesh(new T.DodecahedronGeometry(1),edge,430)
+ const o=new T.Object3D(),seeds=[]
+ for(let i=0;i<430;i++)seeds.push([Math.random()-.5,Math.random()-.5,Math.random()-.5,.024+Math.random()**3*.14])
+ group.add(chips)
+ return (renderer,p,aspect,mobile,t)=>{
+ const spread=Math.sin(PI*smooth(.06,.88,p))**1.2,dy=.379+1.74*spread
+ upper.position.y=dy;lower.position.y=-dy;bars[0].position.y=-(.06+.32*spread);bars[1].position.y=.06+.32*spread
+ group.rotation.set(.27+.27*p,-.27-p*1.78+Math.sin(t*.45)*.1,.055*Math.sin(p*PI),'XYZ')
+ const size=mobile?5.1:Math.max(4.95,8.85/aspect)
+ camera.top=size;camera.bottom=-size;camera.left=-size*aspect;camera.right=-camera.left;camera.updateProjectionMatrix()
+ group.position.set(mobile?0:size*aspect*.407,mobile?.04:0,0)
+ seeds.forEach(([x,y,z,r],i)=>{
+ o.position.set(x*(5.6+3.55*spread),y*(.72+4*spread),z*(4.5+2*spread))
+ o.scale.setScalar(r*spread);o.rotation.set(x*7+t*.2,y*10+p*6,z*8+p*3);o.updateMatrix();chips.setMatrixAt(i,o.matrix)
+ })
+ chips.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(idx);geo.computeVertexNormals()
- if(s===1){const band=red.clone();band.side=T.DoubleSide;add(drum,band,geo,0,0,0)}
+}
+const PI=Math.PI,clamp=v=>Math.min(1,Math.max(0,v))
+const smooth=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k)}
+export async function init(cover,hero){
+ const $=s=>document.querySelector(s),track=$('.journey'),panel=$('.cutaway'),control=$('#angle'),play=$('#play')
+ const loader=new T.TextureLoader()
+ const [map,ground,concrete]=await Promise.all(['mixer','gravel','concrete'].map(file=>loader.loadAsync(new URL('a/'+file+'.webp',document.baseURI).href)))
+ for(const tex of [map,ground,concrete])tex.colorSpace=T.SRGBColorSpace
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
+ const canvas=renderer.domElement
+ canvas.setAttribute('aria-hidden','true')
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(90,1,1,19000)
+ const atmosphere=plant(scene,ground),slab=foundation(concrete),{model,material}=mixer(map)
+ scene.add(model)
+ const c=document.createElement('canvas');c.width=c.height=128
+ const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
+ grad.addColorStop(0,'#000');grad.addColorStop(.57,'#000e');grad.addColorStop(1,'#0000')
+ ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
+ const shade=new T.CanvasTexture(c)
+ function shadow(x,z,w,d,angle){
+ const o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))
+ o.rotation.set(-PI/2,angle,0,'YXZ');o.position.set(x,1,z);model.add(o)
  }
- for(let x of [2.94,3.72])rod(truck,red,.096,[x,1.28,.59*s],[3.28,2.48,.61*s])
- B(iron,4.08,.65,.985*s,.12,.7,.46)
- B(red,4.148,.958,.984*s,.04,.14,.36)
+ shadow(95,-1260,1420,520,.61);shadow(-220,-1070,840,415,.6)
+ for(const [x,z] of [[23,-1040],[356,-1368],[489,-1460],[-320,-1215]])shadow(x,z,220,230,.8)
+ const flare=new T.CanvasTexture(c);ctx.clearRect(0,0,128,128)
+ const glow=ctx.createRadialGradient(64,64,0,64,64,64);glow.addColorStop(0,'#ffffed');glow.addColorStop(.08,'#ffbb56bf');glow.addColorStop(.4,'#ff902336');glow.addColorStop(1,'#fd651100')
+ ctx.fillStyle=glow;ctx.fillRect(0,0,128,128)
+ const shadeC=c.cloneNode();const sc=shadeC.getContext('2d');sc.fillStyle=grad;sc.fillRect(0,0,128,128);shade.image=shadeC;shade.needsUpdate=true
+ const lamps=[]
+ for(const [x,y,d] of [[325,466,942],[51,472,1073]]){
+ const light=new T.Sprite(new T.SpriteMaterial({map:flare,blending:T.AdditiveBlending,depthWrite:false,transparent:true}))
+ light.position.set((x-X)*d/F,H+(Y-y)*d/F,-d+7);light.scale.setScalar(172);model.add(light);lamps.push(light)
  }
- C(trim,3.91,3.072,0,.483,.06,'x')
- add(truck,red,new T.CylinderGeometry(.573,.245,.647,10),4.015,3.461,0)
- B(red,4.03,2.428,0,.938,.15,1.767)
- for(const z of [.71,1.13]){
- rod(truck,red,.035,[4.34,.57,z],[4.34,3.43,z])
- rod(truck,red,.035,[4.34,3.43,z],[3.79,3.43,z])
- rod(truck,red,.032,[3.79,3.43,z],[3.79,2.45,z])
- }
- for(let y=.65;y<3.32;y+=.26)C(chrome,4.34,y,.918,.028,.42)
- B(chrome,4.3,2.01,-.43,1.52,.164,.514,.05).rotation.z=-.48
- const shadow=document.createElement('canvas');shadow.width=shadow.height=256
- const ctx=shadow.getContext('2d'),gd=ctx.createRadialGradient(128,128,0,128,128,128)
- gd.addColorStop(0,'#000e');gd.addColorStop(.58,'#000a');gd.addColorStop(1,'#0000');ctx.fillStyle=gd;ctx.fillRect(0,0,256,256)
- add(truck,new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow),transparent:true,depthWrite:false}),new T.PlaneGeometry(13,5.6),0,-.03,0).rotation.x=-half
- scene.add(new T.HemisphereLight(0xf0f6ff,0xc3a899,1.55))
- for(const [x,y,z,k,c] of [[-4,7,3,2.4,0xfff3e6],[4,4,-4,3.7,0xffd4b3],[3,2,6,1,0xb2d2ff]]){
- const l=new T.DirectionalLight(c,k);l.position.set(x,y,z);scene.add(l)
- }
- // Bundle repeated static geometry into one draw call per shape and finish.
- const batches=new Map()
- for(const o of [...truck.children]){
-  if(!o.isMesh||o.material.transparent)continue
-  const id=o.material.uuid+o.geometry.type+JSON.stringify(o.geometry.parameters)
-  if(!batches.has(id))batches.set(id,[])
-  batches.get(id).push(o)
- }
- for(const group of batches.values()){
-  if(group.length<2)continue
-  const batch=new T.InstancedMesh(group[0].geometry,group[0].material,group.length)
-  group.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);truck.remove(o);if(i)o.geometry.dispose()})
-  truck.add(batch)
- }
- stage.replaceChildren(canvas);canvas.tabIndex=0;canvas.setAttribute('aria-label','Girá el mixer con las flechas o arrastrando.')
- const pause=document.querySelector('#rot'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let theta=-.68,phi=.18,yaw=theta,pitch=phi,grab,run=!reduce.matches,frame,active=false,last=0
+ $('.explore').onclick=()=>scrollTo({top:scrollY+track.getBoundingClientRect().top+(track.offsetHeight-hero.offsetHeight)*.54,behavior:'smooth'})
+ cover.prepend(canvas)
+ let active=true,frame=0,time=0,last=0,ptr=0,tilt=0,pan=0,up=0,manual=false,inside=false,progress=0,target=0
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let moving=!reduce.matches,mobile=false,width,height,flow=-1
  function size(){
- if(!active)return
- const w=stage.clientWidth,h=stage.clientHeight
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));renderer.setSize(w,h,false)
- camera.aspect=w/h;camera.updateProjectionMatrix();draw()
+ mobile=innerWidth<=740
+ width=cover.clientWidth;height=cover.clientHeight*(mobile?.56:1)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1750/width))
+ renderer.setSize(width,height,false)
  }
- function draw(){
- let d=Math.max(12.55+Math.abs(Math.sin(yaw))*1.2,21.75/camera.aspect,9+14*Math.sin(pitch))
- camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),1.74+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch))
- camera.lookAt(0,1.74,0);renderer.render(scene,camera)
+ function sync(){
+ const rect=track.getBoundingClientRect(),range=rect.height-hero.offsetHeight
+ target=range>0?clamp(-rect.top/range):0
+ active=rect.bottom>0&&rect.top<innerHeight&&!document.hidden&&cover.classList.contains('active')
+ if(active)request()
  }
- function tick(time){
- if(!active)return
- let dt=Math.min(.06,(time-last)/1000);last=time
- let k=reduce.matches?1:1-Math.exp(-dt*11)
- yaw+=(theta-yaw)*k;pitch+=(phi-pitch)*k
- if(run)drum.rotation.x+=dt*.31
- draw()
- frame=(run||Math.abs(yaw-theta)+Math.abs(pitch-phi)>.0001)?requestAnimationFrame(tick):0
+ function request(){if(!frame&&active)frame=requestAnimationFrame(draw)}
+ function animateButton(){
+ play.setAttribute('aria-label',moving?'Pausar movimiento':'Reproducir movimiento')
+ play.innerHTML=moving?'<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 6L17 12L8 18Z"/></svg>'
  }
- function refresh(){if(active&&!frame)frame=requestAnimationFrame(tick)}
- function update(){phi=Math.min(.92,Math.max(.02,phi));refresh()}
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);grab=[e.clientX,e.clientY,theta,phi]}
- canvas.onpointermove=e=>{
- if(grab){theta=grab[2]-(e.clientX-grab[0])*6/stage.clientWidth;phi=grab[3]+(e.clientY-grab[1])*.005;update()}
- else if(e.pointerType==='mouse'&&!reduce.matches&&Math.abs(theta+.68)<.35){theta=-.68+(.5-e.offsetX/stage.clientWidth)*.55;update()}
+ function user(x,y){if(!moving||manual)return;ptr=x;tilt=y;inside=true;request()}
+ hero.addEventListener('pointermove',e=>{if(!e.target.closest('.cam')&&e.pointerType==='mouse')user(2*e.clientX/innerWidth-1,(e.clientY-hero.getBoundingClientRect().top)/height-.5)})
+ hero.addEventListener('pointerleave',()=>{inside=false;tilt=0})
+ control.oninput=()=>{time=Math.max(time,3);ptr=+control.value/100;manual=true;moving=false;animateButton();request()}
+ play.onclick=()=>{time=Math.max(time,3);moving=!moving;manual=false;inside=false;tilt=0;animateButton();request()}
+ function draw(now){
+ frame=0;if(!active)return
+ const dt=Math.min(.05,(now-last)/1000);last=now
+ if(moving)time+=dt
+ const mix=1-Math.exp(-dt*6.2)
+ const wanted=manual?ptr:!moving?pan:inside?ptr*.89+.11*Math.sin(time*1.2):.72*Math.sin(time*.85-1.15)
+ pan+=(wanted-pan)*mix;up+=(tilt-up)*mix
+ progress+=(target-progress)*(reduce.matches?1:1-Math.exp(-dt*16))
+ if(!manual)control.value=Math.round(pan*100)
+ const p=progress,step=smooth(.02,.36,p),dark=smooth(.195,.255,p),detail=smooth(.36,.425,p)
+ const inSlab=p>=.36
+ const on=p>.36
+ if(flow!==on){flow=on;hero.classList.toggle('inside',on);panel.inert=!on;cover.querySelector('.copy').inert=on}
+ hero.style.setProperty('--copy',1-smooth(.035,.215,p))
+ hero.style.setProperty('--detail',detail)
+ hero.querySelector('.wipe').style.visibility=p>.241&&p<.479?'visible':'hidden';hero.style.setProperty('--wipe',((1-smooth(.241,.479,p))*256-128)+'%')
+ hero.style.setProperty('--fade',1)
+ hero.style.setProperty('--zoom',step)
+ hero.style.setProperty('--controls',1-dark)
+ $('.rail').inert=p>.215
+ if(!inSlab){
+ const travel=pan*116+step*145,dy=up*76+step*91
+ const arrival=reduce.matches?0:Math.exp(-time*1.85)
+ model.position.set(arrival*245,moving?.65*Math.sin(time*5):0,-arrival*290)
+ const scale=mobile?Math.min(width/1020,height/760):Math.min(width/1625,height/830)
+ const z=step*214+(moving?Math.sin(time*.62)*26:0)
+ const px=width*(mobile?.495:.679)-step*width*.177,py=height*(mobile?.564:.655)
+ const fx=F*scale
+ camera.position.set(travel,H+dy,-z)
+ camera.setViewOffset(fx*2,fx*2,fx-px-scale*travel*.89,fx-py+scale*dy*.92,width,height)
+ material.uniforms.angle.value=pan+step
+ lamps.forEach(l=>l.material.opacity=.42+.26*Math.sin(time*1.7))
+ atmosphere(time);renderer.render(scene,camera)
+ }else{
+ const q=clamp((p-.36)/.64)
+ slab(renderer,q,width/height,mobile,time)
+ const index=q<.23?0:q<.73?1:2
+ if(panel.dataset.step!==String(index)){
+ panel.dataset.step=index
+ panel.querySelectorAll('.chapter').forEach((o,i)=>{o.classList.toggle('show',i===index);o.inert=i!==index})
  }
- canvas.onlostpointercapture=()=>grab=null
- canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();theta+=(e.key==='ArrowLeft'?.18:e.key==='ArrowRight'?-.18:0);phi+=(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0);update()}
- function label(){pause.textContent=run?'Pausar tambor':'Girar tambor'}
- pause.onclick=()=>{run=!run;label();refresh()};label()
- document.querySelector('#reset').onclick=()=>{theta=-.68;phi=.18;drum.rotation.x=0;refresh()}
- new ResizeObserver(size).observe(stage)
- return {start(){active=true;size();refresh()},stop(){active=false;cancelAnimationFrame(frame);frame=0}}
+ panel.style.setProperty('--amount',q*100+'%')
+ }
+ if(moving||Math.abs(target-progress)>.0001||Math.abs(pan-wanted)>.0001)request()
+ }
+ size();animateButton();draw(performance.now())
+ cover.classList.add('live');track.classList.add('ready');$('.cam').hidden=false
+ if(location.hash==='#calculadora'||location.hash==='#servicios')$(location.hash).scrollIntoView({behavior:'instant'})
+ sync()
+ new MutationObserver(sync).observe(cover,{attributes:true,attributeFilter:['class']})
+ new ResizeObserver(()=>{size();sync()}).observe(hero)
+ addEventListener('scroll',sync,{passive:true});document.addEventListener('visibilitychange',sync)
+ canvas.addEventListener('webglcontextlost',()=>{cover.classList.remove('live');track.classList.remove('ready');hero.classList.remove('inside');cover.querySelector('.copy').inert=false;active=false})
 }

@@ -30,20 +30,14 @@ if($('.hero')){
  }
  $('.next').onclick=()=>show(1);$('.prev').onclick=()=>show(-1)
  let touch
- hero.ontouchstart=e=>touch=e.touches[0]
- hero.ontouchend=e=>{const t=e.changedTouches[0],dx=t.clientX-touch.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-touch.clientY)*1.5)show(dx<0?1:-1)}
+ hero.ontouchstart=e=>touch=e.target.closest('.cam')||hero.classList.contains('inside')?null:e.touches[0]
+ hero.ontouchend=e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-touch.clientY)*1.5)show(dx<0?1:-1)}
  hero.onpointermove=e=>{if(!reduced.matches&&e.pointerType==='mouse'){
  hero.style.setProperty('--px',(.5-e.clientX/innerWidth)*1.5+'%');hero.style.setProperty('--py',(.5-e.clientY/innerHeight)*1.4+'%')}}
- const dialog=$('dialog')
- let engine
- $('.view').onclick=async()=>{
- dialog.showModal()
- try{engine??=(await import('./truck.js')).init($('#stage'));if(dialog.open)engine.start()}
- catch(err){console.error(err);$('#stage').innerHTML='<img src="a/mixer.webp" style="max-height:100%;height:100%" alt="Mixer Redmix"><p>La vista 3D necesita WebGL. Probá en otro navegador.</p>';$('.tools').hidden=true;$('.tools').style.display='none'}
+ const cover=slides[0]
+ if(document.createElement('canvas').getContext('webgl2')){
+  import('./truck.js?v=4').then(({init})=>init(cover,hero)).catch(()=>{cover.classList.remove('live');$('.cam').hidden=true})
  }
- $('.close').onclick=()=>dialog.close()
- dialog.onclose=()=>engine?.stop()
- dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 }
 const volume=$('#volume')
 if(volume){
